@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GATE Error Log — ECE 2027</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">GE</div>
+          <div class="brand-text">
+            <h1>GATE Error Log</h1>
+            <p class="subtitle">GATE ECE · 13 Feb 2027</p>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="countdown-card" id="countdown-card" aria-live="polite">
+            <span class="countdown-value" id="countdown-days">--</span>
+            <span class="countdown-label" id="countdown-label">days left</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <nav class="tabs" role="tablist" aria-label="Main sections">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="revise" id="tab-revise">
+          Revise today
+          <span class="badge" id="due-badge">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="list" id="tab-list">
+          All mistakes
+          <span class="badge badge-muted" id="total-badge">0</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="add" id="tab-add">
+          + Add mistake
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="summary" id="tab-summary">
+          Summary
+        </button>
+      </nav>
+
+      <div class="backup-actions" aria-label="Data backup">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-export">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export JSON
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-import">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Import JSON
+        </button>
+        <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+      </div>
+    </div>
+
+    <main class="main-content">
+      <!-- Revise Today View -->
+      <section class="view active" id="view-revise" role="tabpanel" aria-labelledby="tab-revise">
+        <div class="section-header">
+          <div>
+            <h2>Revise today</h2>
+            <p class="section-desc">Mistakes due 1, 3, and 7 days after you added them, plus any overdue ones.</p>
+          </div>
+          <span class="pill-info" id="revise-count-label">0 due</span>
+        </div>
+        <div id="revise-list" class="card-list"></div>
+      </section>
+
+      <!-- All Mistakes View -->
+      <section class="view" id="view-list" role="tabpanel" aria-labelledby="tab-list">
+        <div class="section-header">
+          <div>
+            <h2>All mistakes</h2>
+            <p class="section-desc">Filter by subject and reason, edit details, or delete entries.</p>
+          </div>
+          <span class="pill-info" id="list-count-label">0 shown</span>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label for="filter-subject">Subject</label>
+            <select id="filter-subject">
+              <option value="">All subjects</option>
+              <option value="Devices">Devices</option>
+              <option value="Analog">Analog</option>
+              <option value="Communications">Communications</option>
+              <option value="Signals">Signals</option>
+              <option value="Control">Control</option>
+              <option value="Maths">Maths</option>
+              <option value="Aptitude">Aptitude</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="filter-reason">Reason</label>
+            <select id="filter-reason">
+              <option value="">All reasons</option>
+              <option value="concept">Concept</option>
+              <option value="formula">Formula</option>
+              <option value="calculation">Calculation</option>
+              <option value="misread">Misread</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-sm filter-clear" id="btn-clear-filters">
+            Clear filters
+          </button>
+        </div>
+
+        <div id="mistakes-list" class="card-list"></div>
+      </section>
+
+      <!-- Add / Edit Mistake View -->
+      <section class="view" id="view-add" role="tabpanel" aria-labelledby="tab-add">
+        <div class="section-header">
+          <div>
+            <h2 id="form-heading">Add a mistake</h2>
+            <p class="section-desc" id="form-desc">Log what went wrong so it comes back for Day 1, Day 3, and Day 7 revision.</p>
+          </div>
+        </div>
+
+        <form id="mistake-form" class="form-card" novalidate>
+          <input type="hidden" id="editing-id" value="">
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="field-subject">Subject <span class="req">*</span></label>
+              <select id="field-subject" required>
+                <option value="">Select subject…</option>
+                <option value="Devices">Devices</option>
+                <option value="Analog">Analog</option>
+                <option value="Communications">Communications</option>
+                <option value="Signals">Signals</option>
+                <option value="Control">Control</option>
+                <option value="Maths">Maths</option>
+                <option value="Aptitude">Aptitude</option>
+              </select>
+              <span class="field-error" id="err-subject"></span>
+            </div>
+
+            <div class="field">
+              <label for="field-reason">Reason <span class="req">*</span></label>
+              <select id="field-reason" required>
+                <option value="">Select reason…</option>
+                <option value="concept">Concept</option>
+                <option value="formula">Formula</option>
+                <option value="calculation">Calculation</option>
+                <option value="misread">Misread</option>
+              </select>
+              <span class="field-error" id="err-reason"></span>
+            </div>
+
+            <div class="field field-wide">
+              <label for="field-topic">Topic <span class="req">*</span></label>
+              <input type="text" id="field-topic" placeholder="e.g., BJT Small-Signal Model, Nyquist Criterion" maxlength="120" required>
+              <span class="field-error" id="err-topic"></span>
+            </div>
+
+            <div class="field">
+              <label for="field-source">Question source &amp; year</label>
+              <input type="text" id="field-source" placeholder="e.g., GATE 2024 Set 1, Q18" maxlength="120">
+              <span class="field-error" id="err-source"></span>
+            </div>
+
+            <div class="field">
+              <label for="field-date">Date added <span class="req">*</span></label>
+              <input type="date" id="field-date" required>
+              <span class="field-error" id="err-date"></span>
+            </div>
+
+            <div class="field field-wide">
+              <label for="field-method">Correct method / takeaway <span class="req">*</span></label>
+              <textarea id="field-method" rows="4" placeholder="Write the right formula, approach, or the trap to avoid next time…" required></textarea>
+              <span class="field-error" id="err-method"></span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-submit-form">Save mistake</button>
+            <button type="button" class="btn btn-secondary" id="btn-cancel-edit" hidden>Cancel edit</button>
+            <button type="button" class="btn btn-ghost" id="btn-reset-form">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Summary View -->
+      <section class="view" id="view-summary" role="tabpanel" aria-labelledby="tab-summary">
+        <div class="section-header">
+          <div>
+            <h2>Summary</h2>
+            <p class="section-desc">Quick overview of where your mistakes happen most.</p>
+          </div>
+        </div>
+
+        <div class="stats-row" id="summary-stats"></div>
+
+        <div class="summary-grid">
+          <div class="panel">
+            <h3>By subject</h3>
+            <div id="summary-by-subject" class="bar-list"></div>
+          </div>
+
+          <div class="panel">
+            <h3>By reason</h3>
+            <div id="summary-by-reason" class="bar-list"></div>
+          </div>
+        </div>
+
+        <div class="panel backup-panel">
+          <div>
+            <h3>Local data &amp; backup</h3>
+            <p class="section-desc">All mistakes are saved in this browser's localStorage. Export a JSON backup periodically so you never lose your log.</p>
+          </div>
+          <div class="backup-panel-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-summary">Export JSON</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-import-summary">Import JSON</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Stored locally in your browser · No login or server required</p>
+    </footer>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="delete-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <h3 id="delete-modal-title">Delete mistake?</h3>
+      <p id="delete-modal-text">This will permanently remove this entry from your error log.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="delete-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="delete-confirm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Mode Modal -->
+  <div class="modal-backdrop" id="import-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+      <h3 id="import-modal-title">Import JSON backup</h3>
+      <p id="import-modal-text"></p>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" class="btn btn-primary" id="import-merge">Merge (keep existing, add new)</button>
+        <button type="button" class="btn btn-danger-outline" id="import-replace">Replace all existing data</button>
+        <button type="button" class="btn btn-secondary" id="import-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" aria-live="polite" aria-atomic="true">
+    <div class="toast" id="toast" hidden></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
